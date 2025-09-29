@@ -1,0 +1,68 @@
+# Cobot Control System Parameters
+
+# Proximity sensor configuration
+proximity_sensor_node:
+  ros__parameters:
+    update_rate: 10.0          # Hz - sensor reading frequency
+    simulation_mode: "scripted" # "random", "scripted", "static"
+    min_distance: 100.0        # mm - minimum simulated distance
+    max_distance: 1200.0       # mm - maximum simulated distance
+    static_distance: 500.0     # mm - distance for static mode
+    random_seed: 42            # for reproducible random simulation
+
+# Emergency stop configuration  
+emergency_stop_node:
+  ros__parameters:
+    monitor_keyboard: true     # enable keyboard monitoring
+    monitor_file: false        # enable file monitoring
+    estop_file_path: "/tmp/emergency_stop.txt"
+    auto_clear_timeout: 0.0    # seconds (0 = no auto clear)
+    response_time: 0.01        # seconds - publishing rate
+
+# Speed control configuration
+speed_control_node:
+  ros__parameters:
+    full_speed_distance: 800.0 # mm - threshold for full speed
+    slow_speed_distance: 400.0 # mm - threshold for slow speed
+    hysteresis: 50.0          # mm - hysteresis band
+    control_rate: 50.0        # Hz - control loop frequency
+    publish_rate: 10.0        # Hz - state publishing frequency
+
+# State logger configuration
+state_logger_node:
+  ros__parameters:
+    enable_file_logging: true
+    log_file_path: "/tmp/cobot_state_log.json"
+    enable_console_visualization: true
+    log_rate: 1.0             # Hz - file logging rate
+    max_history: 1000         # maximum history entries
+
+# Demo configuration (for standalone demo)
+demo:
+  enable_file_logging: true         # enable logging to file
+  log_file_path: "cobot_system_log.json"  # log file location
+  generate_summary_report: true     # generate session summary
+  simulation_mode: "scripted"       # proximity simulation mode
+  full_speed_distance: 800.0        # mm - threshold for full speed
+  slow_speed_distance: 400.0        # mm - threshold for slow speed  
+  hysteresis: 50.0                  # mm - hysteresis band
+  control_rate: 10.0                # Hz - display update rate
+  enable_thread_priority: false     # enable OS-level thread priority (requires admin rights)
+  demo_duration: 30.0               # seconds - how long to run autonomous demo
+  emergency_frequency: 0.3          # probability of emergency stop per 5-second interval (0.0-1.0)
+
+# Multi-process demo configuration (for cobot_multiprocess_demo.py)
+multiprocess_demo:
+  enable_file_logging: true         # enable logging to file
+  log_file_path: "cobot_multiprocess_log.json"  # log file location
+  generate_summary_report: true     # generate session summary
+  simulation_mode: "scripted"       # proximity simulation mode
+  full_speed_distance: 800.0        # mm - threshold for full speed
+  slow_speed_distance: 400.0        # mm - threshold for slow speed  
+  hysteresis: 50.0                  # mm - hysteresis band
+  control_rate: 10.0                # Hz - main control loop rate
+  proximity_update_rate: 20.0       # Hz - proximity sensor update rate
+  emergency_response_timeout: 0.005 # seconds - emergency response timeout (5ms)
+  enable_process_priority: false    # enable OS-level process priority (requires admin rights)
+  demo_duration: 20.0               # seconds - how long to run autonomous demo
+  emergency_frequency: 0.25         # probability of emergency stop per 5-second interval (0.0-1.0)

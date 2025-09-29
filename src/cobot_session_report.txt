@@ -1,0 +1,12 @@
+
+=== COBOT SYSTEM SESSION REPORT ===
+Start Time: 2025-09-28 19:20:38.149 EST
+End Time: 2025-09-28 19:20:52.408 EST
+Total Log Entries: 70
+Total State Transitions: 2
+Emergency Events: 0
+
+State Distribution:
+  FULL_SPEED: 11 entries (15.7%)
+  SLOW: 10 entries (14.3%)
+  STOP: 49 entries (70.0%)
