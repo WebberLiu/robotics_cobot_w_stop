@@ -2,6 +2,8 @@
 
 A modular control system for collaborative robots that adjusts speed based on proximity input and responds immediately to emergency stop signals.
 
+> **Note**: This project was developed with assistance from AI code generation tools (Claude 3.5 Sonnet) for parts of implementation, testing, and documentation. 
+
 ## Features
 
 - **Proximity-based Speed Control**: Adjusts cobot speed based on object distance
@@ -18,7 +20,7 @@ A modular control system for collaborative robots that adjusts speed based on pr
 
 The system is available in two implementations:
 
-### 1. Single-Process Demo (cobot_demo.py)
+### 1. Single-Process Demo (src/cobot_demo.py)
 A single-process, multi-threaded implementation for immediate testing:
 
 ```
@@ -40,7 +42,7 @@ A single-process, multi-threaded implementation for immediate testing:
     └── Real-time visualization
 ```
 
-### 2. Multi-Process Demo (cobot_multiprocess_demo.py)
+### 2. Multi-Process Demo (src/cobot_multiprocess_demo.py)
 A true multi-process implementation with inter-process communication:
 
 ```
@@ -73,18 +75,26 @@ A true multi-process implementation with inter-process communication:
 
 ### Components
 
-**Single-Process Demo:**
-- **ProximitySensor**: Simulates proximity sensor readings
-- **EmergencyStopMonitor**: Dedicated emergency stop thread
-- **SpeedControlStateMachine**: State machine with hysteresis
-- **ConsoleVisualizer**: Real-time system display
-- **SystemLogger**: Optional file logging
+All components are now organized in the `src/utils/` directory for better modularity:
 
-**Multi-Process Demo:**
+**Core Utilities (src/utils/):**
+- **SpeedState, EmergencyEvent, SystemState**: Data structures and enums
+- **ConfigManager**: YAML configuration management
+- **SpeedControlStateMachine**: State machine with hysteresis logic
+- **ProximitySensor**: Proximity sensor simulation
+- **ConsoleVisualizer**: Real-time system display
+- **SystemLogger**: File logging and session reports
+
+**Single-Process Demo Components:**
+- Uses shared utilities with threading for concurrent execution
+- Emergency stop monitoring via dedicated thread
+- Thread-safe communication using queues and locks
+
+**Multi-Process Demo Components:**
 - **ProximitySensorProcess**: Isolated proximity simulation process
 - **EmergencyStopProcess**: Dedicated emergency safety process
 - **SpeedControlProcess**: Core logic process with true parallelism
-- **InputMonitorProcess**: User input handling process
+- **AutoDemoProcess**: Autonomous demo control process
 - **VisualizationLoggerProcess**: Display and logging process
 
 ### Communication
@@ -194,28 +204,28 @@ pip install PyYAML
 ### Single-Process Demo (Quick Start)
 ```bash
 # Run interactive demo with logging
-python cobot_demo.py
+python src/cobot_demo.py
 
 # Run without logging
-python cobot_demo.py --no-logging
+python src/cobot_demo.py --no-logging
 
 # Use custom configuration
-python cobot_demo.py --config my_config.yaml
+python src/cobot_demo.py --config my_config.yaml
 ```
 
 ### Multi-Process Demo (True Parallelism)
 ```bash
 # Run multi-process demo with logging
-python cobot_multiprocess_demo.py
+python src/cobot_multiprocess_demo.py
 
 # Run without logging
-python cobot_multiprocess_demo.py --no-logging
+python src/cobot_multiprocess_demo.py --no-logging
 
 # Use custom configuration
-python cobot_multiprocess_demo.py --config my_config.yaml
+python src/cobot_multiprocess_demo.py --config my_config.yaml
 
-# Or use the Windows batch file
-run_multiprocess_demo.bat
+# Windows users can create a batch file for convenience:
+# echo python src/cobot_multiprocess_demo.py > run_demo.bat
 ```
 
 **Controls (Both Demos):**
@@ -225,34 +235,66 @@ run_multiprocess_demo.bat
 
 ## Testing
 
-### Demo Tests
+### Unit and Integration Testing
+
+The project includes comprehensive unit and integration tests:
+
+```bash
+# Run all tests with detailed output
+python test/run_tests.py
+
+# Run only unit tests
+python test/run_tests.py --test unit
+
+# Run only integration tests
+python test/run_tests.py --test integration
+
+# Run specific test suite
+python test/run_tests.py --test state_machine
+python test/run_tests.py --test config_manager
+python test/run_tests.py --test proximity_sensor
+
+# Quick test run (subset of tests)
+python test/run_tests.py --quick
+
+# Silent output (only show summary)
+python test/run_tests.py --quiet
+```
+
+**Test Coverage:**
+- **Unit Tests**: Data structures, config management, state machine, proximity sensor
+- **Integration Tests**: Component interactions, end-to-end scenarios
+- **Error Handling**: Missing configs, invalid inputs, edge cases
+- **Performance**: State transitions, timing requirements
+
+### Demo Testing
 
 **Single-Process Demo:**
 ```bash
 # Test basic functionality
-python cobot_demo.py --no-logging
+python src/cobot_demo.py --no-logging
 
 # Test with thread priority (may require admin rights)
 # Edit config/cobot_params.yaml: enable_thread_priority: true
-python cobot_demo.py
+python src/cobot_demo.py
 
 # Test different simulation modes
 # Edit config/cobot_params.yaml: simulation_mode: "random"/"scripted"/"static"
-python cobot_demo.py
+python src/cobot_demo.py
 ```
 
 **Multi-Process Demo:**
 ```bash
 # Test multi-process functionality
-python cobot_multiprocess_demo.py --no-logging
+python src/cobot_multiprocess_demo.py --no-logging
 
 # Test with process monitoring
 # Watch processes in task manager or htop
-python cobot_multiprocess_demo.py
+python src/cobot_multiprocess_demo.py
 
 # Test emergency stop responsiveness
 # Use 'e' and 'c' commands rapidly during operation
-python cobot_multiprocess_demo.py
+python src/cobot_multiprocess_demo.py
 ```
 
 ### Thread Priority Verification
@@ -330,28 +372,11 @@ demo:
 - **Event-driven Design**: Reactive system responding to sensor inputs and emergency signals
 - **Multi-Implementation**: Both single-process and multi-process versions for different use cases
 
+## AI-Assisted Development
+
+This project was developed with assistance from AI code generation tools (Claude 3.5 Sonnet) for system architecture, testing framework, and documentation. All safety-critical logic including emergency stop timing, thread safety, and fail-safe behavior was manually designed and validated by human developers.
+
 ## Development Notes
-
-### Code Generation Tools
-
-This implementation was developed with assistance from AI code generation tools (Claude 3.5 Sonnet) for:
-
-- **Initial Architecture**: Multi-process system design and structure
-- **Threading Implementation**: Platform-specific thread priority code (Windows/Linux)
-- **State Machine Logic**: Emergency stop state transitions and hysteresis
-- **Configuration Management**: YAML-based parameter system
-- **Documentation**: Technical documentation and API references
-- **Testing Framework**: Unit and integration test structure
-
-### Key Manual Implementations
-
-While AI assisted with structure and boilerplate, critical safety logic was manually designed:
-
-- **Emergency Stop Timing**: 10ms response requirements
-- **Thread Safety**: Lock-based shared variable access
-- **Queue Architecture**: Non-blocking emergency command processing
-- **State Consistency**: Emergency flag synchronization across threads
-- **Platform Compatibility**: Cross-platform keyboard input handling
 
 ### Threading Priority Deep Dive
 
@@ -404,24 +429,49 @@ This demonstrates how safety-critical systems can maintain reliability through *
 
 ## Log Analysis
 
-The system generates detailed JSON logs that can be analyzed using the provided tools:
+The system generates detailed JSON logs for analysis:
 
 ```bash
-# View logs in a formatted way
-python view_logs.py
-
 # Logs are automatically generated in:
-# - cobot_system_log.json (single-process demo)
-# - cobot_multiprocess_log.json (multi-process demo)
+# - src/cobot_system_log.json (single-process demo)
+# - src/cobot_multiprocess_log.json (multi-process demo)
+
+# View logs manually or use any JSON viewer/parser
+# Example with Python:
+python -c "import json; print(json.dumps(json.load(open('src/cobot_system_log.json')), indent=2))"
 ```
 
 ## Files and Structure
 
-- `cobot_demo.py` - Single-process threaded implementation
-- `cobot_multiprocess_demo.py` - Multi-process implementation
-- `cobot_control/` - Core system components and message types
-- `config/cobot_params.yaml` - System configuration
-- `view_logs.py` - Log analysis utility
-- `run_multiprocess_demo.bat` - Windows batch file for easy execution
-- `docs/` - Detailed documentation
-- `test/` - Unit tests
+```
+cobot_control/
+├── src/                              # Source code directory
+│   ├── cobot_demo.py                # Single-process threaded implementation
+│   ├── cobot_multiprocess_demo.py   # Multi-process implementation
+│   └── utils/                       # Shared utilities and components
+│       ├── __init__.py             # Package initialization
+│       ├── data_structures.py      # Core data types and enums
+│       ├── config_manager.py       # YAML configuration management
+│       ├── state_machine.py        # Speed control state machine
+│       ├── proximity_sensor.py     # Proximity sensor simulation
+│       ├── console_visualizer.py   # Real-time display
+│       ├── system_logger.py        # Logging and reporting
+│       ├── proximity_sensor_process.py    # Multi-process proximity
+│       ├── emergency_stop_process.py      # Multi-process emergency
+│       ├── speed_control_process.py       # Multi-process control
+│       ├── auto_demo_process.py           # Multi-process demo
+│       └── visualization_logger_process.py # Multi-process visualization
+├── config/
+│   └── cobot_params.yaml           # System configuration
+├── test/                            # Comprehensive test suite
+│   ├── run_tests.py                # Custom test runner
+│   ├── test_data_structures.py     # Unit tests for data types
+│   ├── test_config_manager.py      # Unit tests for configuration
+│   ├── test_state_machine.py       # Unit tests for state machine
+│   ├── test_proximity_sensor.py    # Unit tests for sensor simulation
+│   └── test_integration.py         # Integration and end-to-end tests
+├── docs/                            # Detailed documentation
+│   ├── ARCHITECTURE.md             # System architecture details
+│   └── TESTING.md                  # Testing methodology
+└── README.md                        # This file
+```

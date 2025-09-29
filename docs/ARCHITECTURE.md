@@ -15,7 +15,7 @@ The Cobot Proximity Speed Control System is designed as a modular system with tw
 
 ## System Implementations
 
-### 1. Single-Process Demo (`cobot_demo.py`)
+### 1. Single-Process Demo (`src/cobot_demo.py`)
 
 A threaded implementation suitable for development, testing, and resource-constrained environments.
 
@@ -41,7 +41,7 @@ A threaded implementation suitable for development, testing, and resource-constr
 
 **Communication**: Thread-safe shared variables, emergency command queues, direct function calls
 
-### 2. Multi-Process Demo (`cobot_multiprocess_demo.py`)
+### 2. Multi-Process Demo (`src/cobot_multiprocess_demo.py`)
 
 A true multi-process implementation with process isolation and inter-process communication for production deployment.
 
@@ -63,9 +63,9 @@ A true multi-process implementation with process isolation and inter-process com
 │   ├── True parallelism (no Python GIL)
 │   └── IPC: Queue → Visualization
 │
-├── ⌨️ Process 4: Input Monitor
-│   ├── Keyboard command processing
-│   ├── Emergency trigger/clear/shutdown
+├── 🎬 Process 4: Auto Demo Controller
+│   ├── Autonomous demonstration control
+│   ├── Random emergency stop triggers
 │   └── IPC: Queue → Emergency Stop
 │
 └── 📊 Process 5: Visualization & Logging
@@ -75,6 +75,63 @@ A true multi-process implementation with process isolation and inter-process com
 ```
 
 **Communication**: Inter-process queues (multiprocessing.Queue), process synchronization events, shared memory for coordination
+
+## Modular Architecture (`src/utils/`)
+
+The system is built around a shared utilities architecture that promotes code reuse and maintainability:
+
+### Core Utilities Structure
+
+```
+src/utils/
+├── __init__.py                      # Package initialization and exports
+├── data_structures.py               # Core data types and enums
+├── config_manager.py                # YAML configuration management
+├── state_machine.py                 # Speed control state machine logic
+├── proximity_sensor.py              # Proximity sensor simulation
+├── console_visualizer.py            # Real-time console display
+├── system_logger.py                 # Logging and session reports
+├── proximity_sensor_process.py      # Multi-process proximity component
+├── emergency_stop_process.py        # Multi-process emergency component
+├── speed_control_process.py         # Multi-process control logic
+├── auto_demo_process.py             # Multi-process demo controller
+└── visualization_logger_process.py  # Multi-process visualization
+```
+
+### Shared Components
+
+**Data Structures (`data_structures.py`)**:
+- `SpeedState`: Enum for robot speed states (FULL_SPEED, SLOW, STOP, EMERGENCY_STOP)
+- `EmergencyEvent`: Enum for emergency actions (TRIGGER, CLEAR)
+- `SystemState`: Dataclass for complete system status
+- `EmergencyCommand`: Dataclass for emergency commands
+- `ProximityReading`: Dataclass for sensor data
+- `ProcessMessage`: Dataclass for inter-process communication
+
+**Configuration Management (`config_manager.py`)**:
+- Centralized YAML configuration loading
+- Section-based configuration (demo, multiprocess_demo)
+- Default value fallbacks
+- Environment-specific settings
+
+**State Machine (`state_machine.py`)**:
+- Hysteresis-based state transitions
+- Emergency override handling
+- Thread-safe state management
+- Configurable thresholds
+
+**Utilities**:
+- `ProximitySensor`: Simulation with multiple modes
+- `ConsoleVisualizer`: Real-time system display
+- `SystemLogger`: JSON logging and session reports
+
+### Process-Specific Components
+
+**Multi-Process Implementations**:
+- Each process component is self-contained
+- Standardized IPC communication patterns
+- Independent error handling and recovery
+- Configurable process parameters
 
 ## System Components
 
@@ -147,15 +204,20 @@ A true multi-process implementation with process isolation and inter-process com
 - `log_file_path`: Path for log file
 - `generate_summary_report`: Generate session summary on exit
 
-### 5. Input Monitor Component
+### 5. Auto Demo Controller Component
 
-**Purpose**: Handles user input for emergency controls and system commands.
+**Purpose**: Provides autonomous demonstration control for the multi-process system.
 
 **Key Features**:
-- Non-blocking keyboard input
-- Emergency trigger/clear commands
-- System shutdown commands
-- Cross-platform compatibility
+- Autonomous emergency stop triggers at random intervals
+- Configurable demo duration and patterns
+- System shutdown coordination
+- Process lifecycle management
+
+**Parameters**:
+- `demo_duration`: Total demonstration time (seconds)
+- `emergency_trigger_interval`: Average time between emergency triggers
+- `auto_clear_delay`: Time before auto-clearing emergency stops
 
 ## State Machine Design
 
@@ -231,8 +293,8 @@ Hysteresis prevents rapid state oscillation near thresholds:
         │ IPC Queue                                       │ IPC Queue
         │                                                 ▼
 ┌─────────────────┐                              ┌──────────────────┐
-│ Input Monitor   │                              │ Visualization &  │
-│ Process         │                              │ Logging Process  │
+│ Auto Demo       │                              │ Visualization &  │
+│ Controller      │                              │ Logging Process  │
 └─────────────────┘                              └──────────────────┘
 ```
 
@@ -393,23 +455,80 @@ This allows easy tuning without code changes and supports different operational 
 
 ## Testing Architecture
 
-### Unit Tests
-- **State Machine Logic**: Comprehensive state transition testing
-- **Message Types**: Data structure validation
-- **Hysteresis Behavior**: Boundary condition testing
-- **Thread Safety**: Concurrent access testing
+The system includes a comprehensive testing framework with 75+ tests across multiple categories:
 
-### Integration Tests
-- **Multi-Process Communication**: End-to-end message flow via IPC queues
-- **Thread Communication**: Shared variable synchronization
-- **Timing Behavior**: Response time validation
-- **System Consistency**: State synchronization across processes/threads
+### Test Structure
 
-### Simulation Tests
-- **Scenario Testing**: Scripted proximity patterns
-- **Emergency Procedures**: Emergency stop/clear sequences
-- **Performance Testing**: High-frequency input handling
-- **Process Recovery**: Fault tolerance testing
+```
+test/
+├── run_tests.py                # Custom test runner with flexible execution
+├── test_data_structures.py     # Unit tests for enums and dataclasses
+├── test_config_manager.py      # Configuration management tests
+├── test_state_machine.py       # State machine logic tests
+├── test_proximity_sensor.py    # Proximity sensor simulation tests
+└── test_integration.py         # Integration and end-to-end tests
+```
+
+### Test Categories
+
+**Unit Tests (60+ tests)**:
+- **Data Structures**: Enum validation, dataclass serialization, type checking
+- **Config Manager**: YAML loading, defaults, error handling, missing files
+- **State Machine**: State transitions, hysteresis behavior, emergency handling
+- **Proximity Sensor**: Simulation modes, bounds checking, freeze functionality
+
+**Integration Tests (15+ tests)**:
+- **Component Interactions**: State machine + proximity sensor integration
+- **End-to-End Scenarios**: Complete system workflows
+- **Error Handling**: Graceful degradation and recovery
+- **Performance**: Timing requirements and response validation
+
+### Test Runner Features
+
+**Flexible Execution**:
+```bash
+python test/run_tests.py                    # Run all tests
+python test/run_tests.py --test unit        # Unit tests only
+python test/run_tests.py --test integration # Integration tests only
+python test/run_tests.py --test state_machine # Specific component
+python test/run_tests.py --quick            # Quick subset
+python test/run_tests.py --verbose          # Detailed output
+python test/run_tests.py --quiet            # Summary only
+```
+
+**Test Discovery and Reporting**:
+- Automatic test discovery across all test files
+- Detailed failure reporting with context
+- Performance timing for each test suite
+- Comprehensive summary with pass/fail statistics
+
+### Error Handling Tests
+
+**Configuration Robustness**:
+- Missing configuration files (graceful fallback to defaults)
+- Invalid YAML syntax (error recovery with warnings)
+- Empty configuration files (default value usage)
+- Missing configuration sections (partial loading)
+
+**State Machine Robustness**:
+- Invalid distance values (clamping to valid ranges)
+- Emergency override scenarios (immediate state transitions)
+- Boundary conditions (hysteresis edge cases)
+- Concurrent access patterns (thread safety validation)
+
+### Performance Testing
+
+**Timing Validation**:
+- State transition response times
+- Emergency stop response latency
+- Configuration loading performance
+- Memory usage patterns
+
+**Stress Testing**:
+- Rapid state changes near thresholds
+- High-frequency emergency triggers
+- Concurrent access to shared state
+- Long-running simulation stability
 
 ## Performance Comparison
 
